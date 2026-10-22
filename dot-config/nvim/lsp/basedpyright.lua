@@ -10,6 +10,18 @@
 
 return {
   single_file_support = true,
+  -- basedpyright takes its import search paths from python.pythonPath. Without
+  -- it, the first `python` on PATH is used, which is not the project venv.
+  before_init = function(_, config)
+    local venv = require('utils.venv').find(config.root_dir)
+    if venv then
+      config.settings.python = vim.tbl_extend(
+        'force',
+        config.settings.python or {},
+        { pythonPath = venv .. '/bin/python' }
+      )
+    end
+  end,
   settings = {
     basedpyright = {
       analysis = {
@@ -17,6 +29,24 @@ return {
         useLibraryCodeForTypes = true,
         typeCheckingMode = 'off',
         ignore = { '**' },
+        -- `exclude` stops the workspace walk only. Imports into these trees
+        -- still resolve, so go-to-definition reaches them. A custom list
+        -- replaces the pyright defaults, so the first three entries keep them.
+        -- The rest are heavy CamFw trees and the bazel symlinks into the
+        -- output base, which hold hundreds of thousands of files.
+        exclude = {
+          '**/node_modules',
+          '**/__pycache__',
+          '**/.*',
+          '**/bazel-*',
+          'external',
+          '11.SystemSpec',
+          '70.Toolchain',
+          '90.Software',
+          '98.Temporary',
+          '99.Artifacts',
+          'graphify-out',
+        },
       },
     },
   },
